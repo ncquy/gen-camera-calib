@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Generalized Camera Calibration: Camera Model Selection and Calibration With Effective Image Sampling</title>
+  
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  
+  <!-- Font Awesome for Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- MathJax for LaTeX Rendering -->
+  <script>
+    MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+  <style>
+    :root {
+      --primary: #1a202c;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --bg-light: #f8fafc;
+      --border: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      color: var(--text-main);
+      line-height: 1.7;
+      background-color: #ffffff;
+    }
+
+    /* Navigation Bar */
+    nav {
+      position: sticky;
+      top: 0;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      z-index: 100;
+      padding: 0.9rem 2rem;
+    }
+    .nav-container {
+      max-width: 1040px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .nav-brand {
+      font-family: 'Newsreader', serif;
+      font-weight: 600;
+      font-size: 1.2rem;
+      color: var(--primary);
+      text-decoration: none;
+    }
+    .nav-links {
+      display: flex;
+      gap: 1.5rem;
+      align-items: center;
+    }
+    .nav-links a {
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--primary); }
+    .nav-btn {
+      background: var(--primary);
+      color: #fff !important;
+      padding: 0.4rem 0.9rem;
+      border-radius: 6px;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 3rem 1.5rem;
+    }
+
+    /* Hero Section */
+    header.hero {
+      text-align: center;
+      padding: 3.5rem 1.5rem 2.5rem;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .venue-badge {
+      display: inline-block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 0.3rem 0.8rem;
+      border-radius: 999px;
+      margin-bottom: 1rem;
+    }
+    h1.paper-title {
+      font-family: 'Newsreader', serif;
+      font-size: 2.5rem;
+      line-height: 1.2;
+      color: var(--primary);
+      font-weight: 600;
+      margin-bottom: 1.2rem;
+    }
+    .authors {
+      font-size: 1.1rem;
+      color: var(--primary);
+      margin-bottom: 0.4rem;
+    }
+    .authors a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .affiliation {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      margin-bottom: 1.8rem;
+    }
+    .tagline {
+      font-size: 1.12rem;
+      color: var(--text-main);
+      max-width: 750px;
+      margin: 0 auto 2rem;
+      font-style: italic;
+    }
+    .action-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 0.8rem;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.6rem 1.2rem;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      color: var(--primary);
+      background: #fff;
+      transition: all 0.2s;
+      cursor: pointer;
+    }
+    .btn:hover {
+      background: var(--bg-light);
+      border-color: #cbd5e1;
+      transform: translateY(-1px);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .btn-primary:hover {
+      background: #2d3748;
+    }
+
+    /* Section Layout (2-column academic style) */
+    section {
+      padding: 3.5rem 0;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      gap: 2.5rem;
+    }
+    .section-sidebar h2 {
+      font-family: 'Newsreader', serif;
+      font-size: 1.85rem;
+      color: var(--primary);
+      margin-bottom: 0.5rem;
+    }
+    .section-sidebar p {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* Cards & Boxes */
+    .card {
+      background: var(--bg-light);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin: 1.5rem 0;
+    }
+    .step-tag {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #d97706;
+      margin-bottom: 0.3rem;
+      display: block;
+    }
+    h3 {
+      font-family: 'Newsreader', serif;
+      font-size: 1.4rem;
+      color: var(--primary);
+      margin-bottom: 0.8rem;
+    }
+
+    /* Key Highlights Grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .metric-box {
+      background: var(--bg-light);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.2rem;
+      text-align: center;
+    }
+    .metric-val {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--accent);
+      display: block;
+    }
+    .metric-label {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* Interactive Widget */
+    .interactive-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-top: 1.5rem;
+    }
+    .slider-group {
+      margin: 1rem 0;
+    }
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 0.3rem;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+    .criterion-bars {
+      margin-top: 1.2rem;
+      display: grid;
+      gap: 0.8rem;
+    }
+    .bar-row {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      font-size: 0.88rem;
+    }
+    .bar-label { width: 130px; font-weight: 600; }
+    .bar-track {
+      flex: 1;
+      height: 12px;
+      background: #e2e8f0;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--accent);
+      transition: width 0.2s;
+    }
+
+    /* Tables */
+    .table-wrapper {
+      overflow-x: auto;
+      margin: 1.5rem 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      padding: 0.75rem 0.9rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      background: var(--bg-light);
+      font-weight: 600;
+      color: var(--primary);
+    }
+    tr.highlight {
+      background: var(--accent-soft);
+      font-weight: 600;
+    }
+
+    /* Figure Placeholder */
+    .figure-box {
+      border: 1px dashed #94a3b8;
+      background: #f8fafc;
+      border-radius: 10px;
+      padding: 2rem;
+      text-align: center;
+      margin: 1.5rem 0;
+    }
+    .figure-caption {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-top: 0.8rem;
+    }
+
+    /* BibTeX */
+    pre {
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 1.2rem;
+      border-radius: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      overflow-x: auto;
+      line-height: 1.5;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 2.5rem 1.5rem;
+      text-align: center;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 768px) {
+      section { grid-template-columns: 1fr; gap: 1.2rem; }
+      h1.paper-title { font-size: 1.9rem; }
+      .metrics-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navigation -->
+  <nav>
+    <div class="nav-container">
+      <a href="#" class="nav-brand">GenCamCalib</a>
+      <div class="nav-links">
+        <a href="#overview">Overview</a>
+        <a href="#method">Method</a>
+        <a href="#results">Results</a>
+        <a href="#cite">Cite</a>
+        <a href="https://doi.org/10.1109/JSEN.2025.3581377" target="_blank" class="nav-btn">Paper</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <header class="hero">
+    <span class="venue-badge">IEEE SENSORS JOURNAL · VOL. 25, NO. 15 · 2025</span>
+    <h1 class="paper-title">Generalized Camera Calibration: Camera Model Selection and Calibration With Effective Image Sampling</h1>
+    
+    <div class="authors">
+      <a href="#">Quy Nguyen Cong</a>  ·  <a href="#">Sunglok Choi</a><sup>*</sup>
+    </div>
+    <div class="affiliation">
+      Department of Computer Science and Engineering, Seoul National University of Science and Technology (SEOULTECH) <br>
+      <small><sup>*</sup>Corresponding author: sunglok@seoultech.ac.kr</small>
+    </div>
+
+    <p class="tagline">
+      "Eliminating manual camera model selection and tedious image filtering—automatically building a diverse calibration dataset and identifying the optimal projection-distortion model."
+    </p>
+
+    <div class="action-buttons">
+      <a href="https://doi.org/10.1109/JSEN.2025.3581377" target="_blank" class="btn btn-primary">
+        <i class="fas fa-file-pdf"></i> Paper (IEEE Xplore)
+      </a>
+      <a href="https://github.com/mint-lab/mint_camera_calib" target="_blank" class="btn">
+        <i class="fab fa-github"></i> Code (mint_camera_calib)
+      </a>
+      <a href="#cite" class="btn">
+        <i class="fas fa-quote-right"></i> BibTeX
+      </a>
+    </div>
+  </header>
+
+  <div class="container">
+
+    <!-- Overview Section -->
+    <section id="overview">
+      <div class="section-sidebar">
+        <h2>Overview</h2>
+        <p>Why automate both image sampling and camera model selection?</p>
+      </div>
+      <div class="section-content">
+        <p>
+          Accurate camera calibration is fundamental to 3-D reconstruction, robotics, and autonomous driving. However, existing toolboxes (such as OpenCV, MATLAB, or Kalibr) require users to manually guess the camera model complexity and manually filter out blurry or redundant images.
+        </p>
+        
+        <div class="card">
+          <strong>Four Key Questions Addressed by Our Framework:</strong>
+          <ul style="margin-left: 1.2rem; margin-top: 0.6rem;">
+            <li><strong>Which projection & distortion model</strong> best fits my specific lens without overfitting?</li>
+            <li><strong>How many images</strong> are necessary for reliable parameter estimation?</li>
+            <li><strong>Which viewpoints</strong> provide optimal geometric diversity?</li>
+            <li><strong>How to ensure image sharpness</strong> automatically from raw video streams?</li>
+          </ul>
+        </div>
+
+        <p>
+          We decouple the problem into two automated stages: <strong>Effective Image Sampling</strong> (filtering out motion blur and redundant poses) followed by <strong>Hypothesis Model Generation & Selection</strong> using information criteria (AIC/BIC) across 22 projection-distortion combinations.
+        </p>
+      </div>
+    </section>
+
+    <!-- Method Section -->
+    <section id="method">
+      <div class="section-sidebar">
+        <h2>Method</h2>
+        <p>Sample cleanly first, then select the optimal model via BIC.</p>
+      </div>
+      <div class="section-content">
+        
+        <!-- Pipeline Diagram Placeholder -->
+        <div class="figure-box">
+          <i class="fas fa-project-diagram fa-2x" style="color: #64748b; margin-bottom: 0.5rem;"></i>
+          <div><strong>[Insert Fig. 1: Overall Framework Pipeline Diagram Here]</strong></div>
+          <p class="figure-caption">
+            Image Acquisition → Image Sampling (Photometric & Geometric Checks) → 22 Hypothesis Models → BIC Evaluation & Visualization.
+          </p>
+        </div>
+
+        <span class="step-tag">STEP 1 · DATASET CONSTRUCTION</span>
+        <h3>Effective Image Sampling</h3>
+        <p>
+          To build a high-quality dataset from video sequences without manual inspection, we evaluate each candidate frame using two complementary metrics:
+        </p>
+        <ul style="margin-left: 1.2rem; margin-bottom: 1.5rem;">
+          <li><strong>Photometric Point Quality ($Q_s$):</strong> Uses the variance of a 2D Laplacian filter to detect and discard frames degraded by motion blur ($Q_s < \tau_{Q_s}$).</li>
+          <li><strong>Geometric Point Distribution ($D_s$ & $D_d$):</strong> Uses multi-resolution grid occupancy scoring ($D_s = \sum_{l=1}^L 2^l N_o^l$) to ensure corners cover the image plane, and Hamming distance ($D_d$) between binary occupancy vectors to reject near-duplicate viewpoints.</li>
+        </ul>
+
+        <span class="step-tag">STEP 2 · MODEL SELECTION & CALIBRATION</span>
+        <h3>22 Hypothesis Models & Statistical Criteria</h3>
+        <p>
+          We combine 4 Pinhole variants ($P_1$ to $P_4$) with Brown-Conrady ($BC_0, BC_1, BC_2, BC_4$) and Kannala-Brandt fisheye ($KB_0, KB_1, KB_2$) distortion models, yielding <strong>22 candidate models</strong>. Instead of naive reprojection error ($\mathcal{L}_{SSE}$) which favors overly complex models, we minimize the Bayesian Information Criterion (BIC):
+        </p>
+        <div class="card" style="text-align: center;">
+          $$\mathcal{L}_{BIC} = mn \ln(\mathcal{L}_{RMSE}^2) + k \log(mn)$$
+        </div>
+        <p>
+          where $m$ is the number of images, $n$ is the number of reference corners per image, and $k$ is the number of intrinsic parameters.
+        </p>
+
+        <!-- Interactive Demo Widget -->
+        <div class="interactive-box">
+          <h4><i class="fas fa-sliders-h"></i> Interactive Demo: How BIC Balances Fit vs. Complexity</h4>
+          <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 1rem;">
+            Adjust the sample size ($m$ images) and lens distortion severity to see how $\mathcal{L}_{BIC}$ penalizes unnecessary parameters ($k$) compared to simple RMSE.
+          </p>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <span>Number of Calibration Images ($m$):</span>
+              <span id="imgCountVal">40 images</span>
+            </div>
+            <input type="range" id="imgSlider" min="5" max="60" value="40">
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <span>True Lens Distortion Level:</span>
+              <span id="distVal">Moderate (BC2)</span>
+            </div>
+            <input type="range" id="distSlider" min="0" max="2" value="1">
+          </div>
+
+          <div class="criterion-bars">
+            <div class="bar-row">
+              <span class="bar-label">P4 + BC0 (k=4)</span>
+              <div class="bar-track"><div id="barBC0" class="bar-fill" style="width: 85%; background: #94a3b8;"></div></div>
+              <span id="scoreBC0">High Error</span>
+            </div>
+            <div class="bar-row">
+              <span class="bar-label">P4 + BC2 (k=6)</span>
+              <div class="bar-track"><div id="barBC2" class="bar-fill" style="width: 25%; background: #16a34a;"></div></div>
+              <span id="scoreBC2">Optimal (Selected)</span>
+            </div>
+            <div class="bar-row">
+              <span class="bar-label">P4 + BC4 (k=8)</span>
+              <div class="bar-track"><div id="barBC4" class="bar-fill" style="width: 42%; background: #2563eb;"></div></div>
+              <span id="scoreBC4">Over-parameterized</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Results Section -->
+    <section id="results">
+      <div class="section-sidebar">
+        <h2>Results</h2>
+        <p>Validated across 220 synthetic camera models and 5 real-world cameras.</p>
+      </div>
+      <div class="section-content">
+        
+        <div class="metrics-grid">
+          <div class="metric-box">
+            <span class="metric-val">93.18%</span>
+            <span class="metric-label">Exact Ground-Truth Model Accuracy (40 images, BIC)</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-val">~0.3 px</span>
+            <span class="metric-label">Consistent Test RMSE on Real-World Cameras</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-val">-63%</span>
+            <span class="metric-label">Focal Length Error Reduction vs. Zhang's Method</span>
+          </div>
+        </div>
+
+        <h3>Real-World Camera Benchmark (RMSE in pixels ↓)</h3>
+        <p>
+          Our framework automatically selects $P_4+KB_2$ for wide-angle/fisheye lenses (ISAW Edge, SJCAM, RealSense T265) and $P_4+BC_2 / BC_4$ for standard perspective cameras (ORBEC, Logitech).
+        </p>
+
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Camera</th>
+                <th>Zhang's ($P_4+BC_4$)</th>
+                <th>GeoCalib (Best)</th>
+                <th>Ours (Selected Model)</th>
+                <th>Ours RMSE</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>ISAW Edge</td>
+                <td>0.557</td>
+                <td>3.355 (D)</td>
+                <td>$P_4 + KB_2$</td>
+                <td><strong>0.329</strong></td>
+              </tr>
+              <tr>
+                <td>SJCAM SJ4000</td>
+                <td>0.331</td>
+                <td>3.046 (D)</td>
+                <td>$P_4 + KB_2$</td>
+                <td><strong>0.321</strong></td>
+              </tr>
+              <tr>
+                <td>ORBEC Gemini 336L</td>
+                <td>0.389</td>
+                <td>0.850 (P)</td>
+                <td>$P_4 + BC_2$ (Fewer params)</td>
+                <td><strong>0.389</strong></td>
+              </tr>
+              <tr class="highlight">
+                <td>Intel RealSense T265</td>
+                <td>0.346</td>
+                <td>6.067 (D)</td>
+                <td>$P_4 + KB_2$</td>
+                <td><strong>0.116</strong></td>
+              </tr>
+              <tr>
+                <td>Logitech Webcam</td>
+                <td>0.579</td>
+                <td>7.581 (P)</td>
+                <td>$P_4 + BC_4$</td>
+                <td><strong>0.579</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Cite Section -->
+    <section id="cite">
+      <div class="section-sidebar">
+        <h2>Cite</h2>
+        <p>BibTeX reference for IEEE Sensors Journal 2025.</p>
+      </div>
+      <div class="section-content">
+        <div style="position: relative;">
+          <button onclick="copyBibtex()" class="btn" style="position: absolute; top: 0.7rem; right: 0.7rem; padding: 0.3rem 0.7rem; font-size: 0.8rem;">
+            <i class="fas fa-copy"></i> <span id="copyText">Copy BibTeX</span>
+          </button>
+          <pre id="bibtexCode">@article{cong2025generalized,
+  title   = {Generalized Camera Calibration: Camera Model Selection and Calibration With Effective Image Sampling},
+  author  = {Cong, Quy Nguyen and Choi, Sunglok},
+  journal = {IEEE Sensors Journal},
+  volume  = {25},
+  number  = {15},
+  pages   = {29124--29140},
+  year    = {2025},
+  doi     = {10.1109/JSEN.2025.3581377}
+}</pre>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <footer>
+    <p>
+      Supported by MSIT / NRF Korea (Grant 2021M3C1C3096810). <br>
+      Open-source implementation available at <a href="https://github.com/mint-lab/mint_camera_calib" target="_blank">mint-lab/mint_camera_calib</a>.
+    </p>
+  </footer>
+
+  <!-- Interactive Script -->
+  <script>
+    const imgSlider = document.getElementById('imgSlider');
+    const distSlider = document.getElementById('distSlider');
+
+    function updateDemo() {
+      const m = parseInt(imgSlider.value);
+      const dist = parseInt(distSlider.value);
+      document.getElementById('imgCountVal').innerText = m + ' images';
+
+      const labels = ['None / Pinhole (BC0)', 'Moderate (BC2)', 'Strong / Complex (BC4)'];
+      document.getElementById('distVal').innerText = labels[dist];
+
+      const barBC0 = document.getElementById('barBC0');
+      const barBC2 = document.getElementById('barBC2');
+      const barBC4 = document.getElementById('barBC4');
+
+      // Reset colors
+      [barBC0, barBC2, barBC4].forEach(b => b.style.background = '#94a3b8');
+
+      if (dist === 0) {
+        barBC0.style.width = '20%'; barBC0.style.background = '#16a34a';
+        barBC2.style.width = (25 + m * 0.3) + '%';
+        barBC4.style.width = (35 + m * 0.4) + '%';
+        document.getElementById('scoreBC0').innerText = 'Selected (Simplest)';
+        document.getElementById('scoreBC2').innerText = 'BIC Penalized';
+        document.getElementById('scoreBC4').innerText = 'BIC Penalized';
+      } else if (dist === 1) {
+        barBC0.style.width = '85%';
+        barBC2.style.width = '22%'; barBC2.style.background = '#16a34a';
+        barBC4.style.width = (28 + m * 0.35) + '%';
+        document.getElementById('scoreBC0').innerText = 'Underfit';
+        document.getElementById('scoreBC2').innerText = 'Selected (Optimal)';
+        document.getElementById('scoreBC4').innerText = 'BIC Penalized';
+      } else {
+        barBC0.style.width = '95%';
+        barBC2.style.width = '55%';
+        barBC4.style.width = '24%'; barBC4.style.background = '#16a34a';
+        document.getElementById('scoreBC0').innerText = 'Severe Underfit';
+        document.getElementById('scoreBC2').innerText = 'Suboptimal Fit';
+        document.getElementById('scoreBC4').innerText = 'Selected (Needed)';
+      }
+    }
+
+    imgSlider.addEventListener('input', updateDemo);
+    distSlider.addEventListener('input', updateDemo);
+
+    function copyBibtex() {
+      const code = document.getElementById('bibtexCode').innerText;
+      navigator.clipboard.writeText(code);
+      const btnText = document.getElementById('copyText');
+      btnText.innerText = 'Copied!';
+      setTimeout(() => btnText.innerText = 'Copy BibTeX', 2000);
+    }
+  </script>
+
+</body>
+</html>
