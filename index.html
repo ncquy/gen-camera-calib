@@ -172,7 +172,7 @@
       background: #2d3748;
     }
 
-    /* Section Layout (2-column academic style) */
+    /* Section Layout */
     section {
       padding: 3.5rem 0;
       border-top: 1px solid var(--border);
@@ -249,9 +249,7 @@
       padding: 1.5rem;
       margin-top: 1.5rem;
     }
-    .slider-group {
-      margin: 1rem 0;
-    }
+    .slider-group { margin: 1rem 0; }
     .slider-header {
       display: flex;
       justify-content: space-between;
@@ -313,19 +311,32 @@
       font-weight: 600;
     }
 
-    /* Figure Placeholder */
+    /* Figure Display */
     .figure-box {
-      border: 1px dashed #94a3b8;
-      background: #f8fafc;
+      background: #ffffff;
+      border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 2rem;
+      padding: 1rem;
       text-align: center;
       margin: 1.5rem 0;
+    }
+    .figure-box img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 6px;
     }
     .figure-caption {
       font-size: 0.88rem;
       color: var(--text-muted);
       margin-top: 0.8rem;
+      text-align: left;
+    }
+
+    .vis-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin: 1.5rem 0;
     }
 
     /* BibTeX */
@@ -351,7 +362,7 @@
     @media (max-width: 768px) {
       section { grid-template-columns: 1fr; gap: 1.2rem; }
       h1.paper-title { font-size: 1.9rem; }
-      .metrics-grid { grid-template-columns: 1fr; }
+      .metrics-grid, .vis-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -377,7 +388,7 @@
     <h1 class="paper-title">Generalized Camera Calibration: Camera Model Selection and Calibration With Effective Image Sampling</h1>
     
     <div class="authors">
-      <a href="#">Quy Nguyen Cong</a>  ·  <a href="#">Sunglok Choi</a><sup>*</sup>
+      <a href="https://github.com/ncquy" target="_blank">Quy Nguyen Cong</a>  ·  <a href="#">Sunglok Choi</a><sup>*</sup>
     </div>
     <div class="affiliation">
       Department of Computer Science and Engineering, Seoul National University of Science and Technology (SEOULTECH) <br>
@@ -438,12 +449,11 @@
       </div>
       <div class="section-content">
         
-        <!-- Pipeline Diagram Placeholder -->
+        <!-- Pipeline Diagram from mint-lab repo -->
         <div class="figure-box">
-          <i class="fas fa-project-diagram fa-2x" style="color: #64748b; margin-bottom: 0.5rem;"></i>
-          <div><strong>[Insert Fig. 1: Overall Framework Pipeline Diagram Here]</strong></div>
+          <img src="https://raw.githubusercontent.com/mint-lab/mint_camera_calib/main/docs/pipeline.png" alt="Generalized Camera Calibration Pipeline">
           <p class="figure-caption">
-            Image Acquisition → Image Sampling (Photometric & Geometric Checks) → 22 Hypothesis Models → BIC Evaluation & Visualization.
+            <strong>Fig. 1. Overall Framework Pipeline:</strong> Image Acquisition → Image Sampling (Photometric & Geometric Checks) → 22 Hypothesis Models → BIC Evaluation & Visualization.
           </p>
         </div>
 
@@ -496,17 +506,17 @@
             <div class="bar-row">
               <span class="bar-label">P4 + BC0 (k=4)</span>
               <div class="bar-track"><div id="barBC0" class="bar-fill" style="width: 85%; background: #94a3b8;"></div></div>
-              <span id="scoreBC0">High Error</span>
+              <span id="scoreBC0">Underfit</span>
             </div>
             <div class="bar-row">
               <span class="bar-label">P4 + BC2 (k=6)</span>
-              <div class="bar-track"><div id="barBC2" class="bar-fill" style="width: 25%; background: #16a34a;"></div></div>
-              <span id="scoreBC2">Optimal (Selected)</span>
+              <div class="bar-track"><div id="barBC2" class="bar-fill" style="width: 22%; background: #16a34a;"></div></div>
+              <span id="scoreBC2">Selected (Optimal)</span>
             </div>
             <div class="bar-row">
               <span class="bar-label">P4 + BC4 (k=8)</span>
               <div class="bar-track"><div id="barBC4" class="bar-fill" style="width: 42%; background: #2563eb;"></div></div>
-              <span id="scoreBC4">Over-parameterized</span>
+              <span id="scoreBC4">BIC Penalized</span>
             </div>
           </div>
         </div>
@@ -537,7 +547,23 @@
           </div>
         </div>
 
-        <h3>Real-World Camera Benchmark (RMSE in pixels ↓)</h3>
+        <h3>Visual Diagnostic Tools</h3>
+        <p>
+          Our toolbox provides model-wise BIC score heatmaps and 3D camera pose visualizations to verify viewpoint coverage across the calibration target:
+        </p>
+
+        <div class="vis-grid">
+          <div class="figure-box" style="margin: 0;">
+            <img src="https://raw.githubusercontent.com/mint-lab/mint_camera_calib/main/docs/model_wise.png" alt="Model-wise BIC Heatmap">
+            <p class="figure-caption"><strong>Model-Wise Heatmap:</strong> Normalized BIC scores across 22 candidate models (lower is better).</p>
+          </div>
+          <div class="figure-box" style="margin: 0;">
+            <img src="https://raw.githubusercontent.com/mint-lab/mint_camera_calib/main/docs/cam_pose_our.png" alt="3D Camera Pose Visualization">
+            <p class="figure-caption"><strong>Camera Pose Coverage:</strong> Diverse viewpoints selected by our geometric sampling module.</p>
+          </div>
+        </div>
+
+        <h3 style="margin-top: 2rem;">Real-World Camera Benchmark (RMSE in pixels ↓)</h3>
         <p>
           Our framework automatically selects $P_4+KB_2$ for wide-angle/fisheye lenses (ISAW Edge, SJCAM, RealSense T265) and $P_4+BC_2 / BC_4$ for standard perspective cameras (ORBEC, Logitech).
         </p>
@@ -647,7 +673,6 @@
       const barBC2 = document.getElementById('barBC2');
       const barBC4 = document.getElementById('barBC4');
 
-      // Reset colors
       [barBC0, barBC2, barBC4].forEach(b => b.style.background = '#94a3b8');
 
       if (dist === 0) {
